@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case study: The Look Co. | Minh Phuc Le</title>
+<meta name="description" content="SQL Server star schema and Power BI dashboard uncovering $2.14M stuck in a shipping anomaly across 35,936 order items.">
+<meta property="og:title" content="Case study: The Look Co. | Minh Phuc Le">
+<meta property="og:description" content="SQL Server star schema and Power BI dashboard uncovering $2.14M stuck in a shipping anomaly across 35,936 order items.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://raw.githubusercontent.com/MINHPHUCLELUKE/thelook-ecommerce-sql-powerbi/main/docs/screenshots/01_executive_sales.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#15191f;background-color:#f3f4f1;background-image:linear-gradient(rgba(21,25,31,0.045) 1px,transparent 1px),linear-gradient(90deg,rgba(21,25,31,0.045) 1px,transparent 1px);background-size:24px 24px;min-height:100vh;line-height:1.6}
+a{color:#2741e8}a:hover{color:#1a2fb8}
+@media(min-width:900px){.sticky-panel{position:sticky;top:88px}}
+</style>
+</head>
+<body>
+
+<header style="border-bottom:1px solid #d9dcd6;background:rgba(243,244,241,0.92);position:sticky;top:0;z-index:10">
+  <nav aria-label="Main" style="max-width:1200px;margin:0 auto;padding:18px 32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px">
+    <a href="index.html" style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:#15191f;text-decoration:none;letter-spacing:0.02em">minh phuc le<span style="color:#f0612a">.</span></a>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px">
+      <a href="work.html" style="color:#15191f;text-decoration:none">Work</a>
+      <a href="index.html#about" style="color:#15191f;text-decoration:none">About</a>
+      <a href="index.html#contact" style="color:#15191f;text-decoration:none">Contact</a>
+      <a href="https://raw.githubusercontent.com/MINHPHUCLELUKE/MINHPHUCLELUKE/main/assets/Minh-Phuc-Le-CV.pdf" style="color:#2741e8;text-decoration:none;font-weight:500">CV (PDF)</a>
+    </div>
+  </nav>
+</header>
+
+<section style="max-width:1200px;margin:0 auto;padding:64px 32px 32px;display:flex;flex-direction:column;gap:18px">
+  <a href="work.html" style="font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none">&#8592; All work</a>
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5d6470">Case study 02 &middot; SQL Server &middot; Power BI &middot; DAX &middot; The Look Co.</span>
+  <div style="background:#ffffff;border:1px solid #d9dcd6;border-left:4px solid #2741e8;border-radius:6px;padding:22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 40px;margin:6px 0 10px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#2741e8">BUSINESS QUESTION</span>
+      <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:27px;line-height:1.2;color:#15191f">The Look Co. is growing fast. Is that growth healthy and profitable, do customers come back, where does the web funnel leak, and are fulfilment and stock under control?</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#2741e8">OBJECTIVE</span>
+      <p style="margin:0;font-size:17px;line-height:1.55;color:#2b313a">Build a SQL Server star schema and a four-page Power BI report that answers one leadership question per page, with the key figures reconciled back to SQL so the numbers can be trusted.</p>
+    </div>
+  </div>
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#f0612a;margin-top:8px">WHAT I FOUND</span>
+  <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(42px,5.8vw,80px);line-height:1.02;letter-spacing:-0.01em;max-width:19ch;text-wrap:balance">35,936 order items marked shipped. None has a delivery record.</h1>
+  <p style="margin:0;font-size:19px;color:#4b525d;max-width:60ch">A T-SQL star schema and 74 DAX measures turned five years of e-commerce data into one finding: $2.14M sitting in Shipped long after it should have been delivered.</p>
+</section>
+
+<section aria-label="Method and answer" style="max-width:1200px;margin:0 auto;padding:0 32px 48px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;background:#ffffff;border:1px solid #d9dcd6;border-radius:6px">
+    <div style="padding:22px 24px;display:flex;flex-direction:column;gap:6px;border-right:1px solid #d9dcd6">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#2741e8">METHOD</span>
+      <p style="margin:0">T-SQL star schema over 100K customers and 180K order items; 74 DAX measures covering revenue, RFM segments, funnel, and inventory; 38 checks reconciling the report with SQL.</p>
+    </div>
+    <div style="padding:22px 24px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f0612a">ANSWER</span>
+      <p style="margin:0">$2.14M of orders marked Shipped for more than 14 days with no delivery record, more than three times the normal fulfilment window, sitting unresolved in the pipeline.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="story-title" style="max-width:1200px;margin:0 auto;padding:24px 32px 56px">
+  <h2 id="story-title" style="margin:0 0 22px;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">The story, step by step</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+
+    <!-- Dashboard panel (sticky) -->
+    <div class="sticky-panel" style="flex:999 1 560px;min-width:0;background:#ffffff;border:1px solid #d9dcd6;border-radius:6px;padding:20px 20px 12px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">
+        <span>Power BI dashboard &middot; The Look Co.</span>
+        <span>Step <span id="step-num">4</span> of 4</span>
+      </div>
+
+      <!-- Panel s1: Executive Sales -->
+      <div id="panel-s1" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/thelook-ecommerce-sql-powerbi/main/docs/screenshots/01_executive_sales.png"
+             alt="Executive sales dashboard showing revenue growth from $148K in 2019 to $2.79M in 2023"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s2: Customers -->
+      <div id="panel-s2" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/thelook-ecommerce-sql-powerbi/main/docs/screenshots/02_customers.png"
+             alt="Customer segmentation dashboard showing RFM analysis with 66.7% of buyers ordering only once"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s3: Marketing Funnel -->
+      <div id="panel-s3" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/thelook-ecommerce-sql-powerbi/main/docs/screenshots/03_marketing_funnel.png"
+             alt="Marketing funnel dashboard showing channel performance with differences within statistical noise"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s4: Operations and Inventory (default visible) -->
+      <div id="panel-s4" style="display:block">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/thelook-ecommerce-sql-powerbi/main/docs/screenshots/04_operations_inventory.png"
+             alt="Operations and inventory dashboard highlighting 35,936 items in anomalous shipping status worth $2.14M"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Progress bar -->
+      <div style="height:4px;background:#e3e5e0;border-radius:2px;overflow:hidden">
+        <div id="progress-bar" style="height:4px;background:#f0612a;width:100%;transition:width 0.25s"></div>
+      </div>
+    </div>
+
+    <!-- Step buttons -->
+    <div role="group" aria-label="Story steps" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:14px">
+
+      <button id="step-btn-1" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 1</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">Revenue grew 19x in four years</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Net revenue went from $148K in 2019 to $2.79M in 2023, and like-for-like 2024 (1 January to 13 May) is up 164%. Net margin held at 51.8% to 52.1% every year: growth came from more orders, not higher prices.</span>
+      </button>
+
+      <button id="step-btn-2" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 2</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">Most customers only buy once</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">66.7% of 72,096 buyers placed a single order. 27.9% of registered users never bought at all. The 8.5% in Loyal and Champions segments account for around 19% of revenue, and 1,379 at-risk customers carry $342K in lifetime value that could be recovered.</span>
+      </button>
+
+      <button id="step-btn-3" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 3</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">Marketing channels all look the same</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Every traffic source converts 26.4% to 26.8% of sessions, and revenue per customer is $110 to $113 in every acquisition channel. With no marketing cost data, no channel can be ranked.</span>
+      </button>
+
+      <button id="step-btn-4" type="button" aria-pressed="true" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #15191f;background:#ffffff;box-shadow:0 6px 18px rgba(21,25,31,0.08)">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f0612a">STEP 4</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">$2.14M possibly stuck in Shipped</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">35,936 items are marked Shipped but have been in that status for more than 14 days, against a normal 4-day delivery window. Separately, $8.83M of stock sits unsold at cost: 77.1% of it ($6.81M) is over a year old and $4.79M over two years.</span>
+      </button>
+
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">Click a step to switch dashboard views.</span>
+    </div>
+
+  </div>
+</section>
+
+<section aria-labelledby="results-title" style="max-width:1200px;margin:0 auto;padding:40px 32px;display:flex;flex-direction:column;gap:22px">
+  <h2 id="results-title" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">The numbers</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:2px solid #15191f">
+    <div style="padding:20px 20px 22px 0;border-bottom:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1;color:#f0612a">$2.14M</span>
+      <span style="font-size:15px;color:#4b525d">revenue exposure in anomalous Shipped status, more than 3x the normal fulfilment window</span>
+    </div>
+    <div style="padding:20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1">35,936</span>
+      <span style="font-size:15px;color:#4b525d">order items in that status, out of 180,862 total</span>
+    </div>
+    <div style="padding:20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1">$8.83M</span>
+      <span style="font-size:15px;color:#4b525d">total unsold stock at cost; $6.81M has been sitting for more than a year</span>
+    </div>
+    <div style="padding:20px 0 22px 20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1;color:#2741e8">74 DAX</span>
+      <span style="font-size:15px;color:#4b525d">measures, with 38 checks reconciling the report against SQL</span>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="learn-title" style="max-width:1200px;margin:0 auto;padding:40px 32px 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:40px">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <h2 id="learn-title" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">What I took from it</h2>
+    <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:17px;max-width:56ch">
+      <li>The most useful finding came from an operational check, not an executive chart. Anomaly detection on status fields is worth building into any BI project from the start.</li>
+      <li>When 66.7% of buyers order once and 27.9% of registered users never buy, the question is not how to grow the base; it is how to bring back the people who already showed intent.</li>
+      <li>The data is synthetic and very uniform: the same margin, conversion and delivery time everywhere. Saying what the data cannot support is part of the analysis.</li>
+    </ol>
+  </div>
+  <div style="display:flex;flex-direction:column;border-top:1px solid #15191f">
+    <a href="https://github.com/MINHPHUCLELUKE/thelook-ecommerce-sql-powerbi" style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #d9dcd6;color:#15191f;text-decoration:none;min-height:44px">
+      <span style="font-weight:500">Code and schema on GitHub</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#2741e8">open &#8594;</span>
+    </a>
+  </div>
+</section>
+
+<footer style="background:#15191f;color:#e9ebee">
+  <div style="max-width:1200px;margin:0 auto;padding:48px 32px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9aa2ae">NEXT CASE STUDY</span>
+      <a href="crustline.html" style="font-family:'Instrument Serif',Georgia,serif;font-size:40px;color:#ffffff;text-decoration:none;line-height:1.1">Crustline: 55% of orders in two daily peaks &#8594;</a>
+    </div>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:13px">minhphucle.luke@gmail.com</span>
+  </div>
+</footer>
+
+<script>
+(function() {
+  var cur = 4;
+
+  function update(n) {
+    cur = n;
+    document.getElementById('step-num').textContent = n;
+    document.getElementById('progress-bar').style.width = (n * 25) + '%';
+
+    for (var i = 1; i <= 4; i++) {
+      var panel = document.getElementById('panel-s' + i);
+      panel.style.display = i === n ? 'block' : 'none';
+    }
+
+    for (var j = 1; j <= 4; j++) {
+      var btn = document.getElementById('step-btn-' + j);
+      var on = j === n;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.style.border = '1px solid ' + (on ? '#15191f' : '#d9dcd6');
+      btn.style.background = on ? '#ffffff' : 'rgba(255,255,255,0.55)';
+      btn.style.boxShadow = on ? '0 6px 18px rgba(21,25,31,0.08)' : 'none';
+      btn.querySelector('.step-num-label').style.color = on ? '#f0612a' : '#5d6470';
+    }
+  }
+
+  for (var k = 1; k <= 4; k++) {
+    (function(n) {
+      document.getElementById('step-btn-' + n).addEventListener('click', function() { update(n); });
+    })(k);
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case study: Crustline pizza | Minh Phuc Le</title>
+<meta name="description" content="Power BI dashboard and hand-written z-score anomaly detection showing 55% of orders arrive in two daily peaks, 12:00 to 13:59 and 17:00 to 19:59.">
+<meta property="og:title" content="Case study: Crustline pizza | Minh Phuc Le">
+<meta property="og:description" content="Power BI dashboard and hand-written z-score anomaly detection showing 55% of orders arrive in two daily peaks, 12:00 to 13:59 and 17:00 to 19:59.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/01_overview.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#15191f;background-color:#f3f4f1;background-image:linear-gradient(rgba(21,25,31,0.045) 1px,transparent 1px),linear-gradient(90deg,rgba(21,25,31,0.045) 1px,transparent 1px);background-size:24px 24px;min-height:100vh;line-height:1.6}
+a{color:#2741e8}a:hover{color:#1a2fb8}
+@media(min-width:900px){.sticky-panel{position:sticky;top:88px}}
+</style>
+</head>
+<body>
+
+<header style="border-bottom:1px solid #d9dcd6;background:rgba(243,244,241,0.92);position:sticky;top:0;z-index:10">
+  <nav aria-label="Main" style="max-width:1200px;margin:0 auto;padding:18px 32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px">
+    <a href="index.html" style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:#15191f;text-decoration:none;letter-spacing:0.02em">minh phuc le<span style="color:#f0612a">.</span></a>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px">
+      <a href="work.html" style="color:#15191f;text-decoration:none">Work</a>
+      <a href="index.html#about" style="color:#15191f;text-decoration:none">About</a>
+      <a href="index.html#contact" style="color:#15191f;text-decoration:none">Contact</a>
+      <a href="https://raw.githubusercontent.com/MINHPHUCLELUKE/MINHPHUCLELUKE/main/assets/Minh-Phuc-Le-CV.pdf" style="color:#2741e8;text-decoration:none;font-weight:500">CV (PDF)</a>
+    </div>
+  </nav>
+</header>
+
+<section style="max-width:1200px;margin:0 auto;padding:64px 32px 32px;display:flex;flex-direction:column;gap:18px">
+  <a href="work.html" style="font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none">&#8592; All work</a>
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5d6470">Case study 03 &middot; Power BI &middot; DAX &middot; Python &middot; Crustline Pizza</span>
+  <div style="background:#ffffff;border:1px solid #d9dcd6;border-left:4px solid #2741e8;border-radius:6px;padding:22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 40px;margin:6px 0 10px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#2741e8">BUSINESS QUESTION</span>
+      <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:27px;line-height:1.2;color:#15191f">When are Crustline&#8217;s busiest days and hours, which pizzas, sizes and ingredients carry the business, and how do customers build their orders?</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#2741e8">OBJECTIVE</span>
+      <p style="margin:0;font-size:17px;line-height:1.55;color:#2b313a">Turn one year of raw order data into a six-page Power BI report that leadership can use for staffing, menu and promotion decisions, with the headline totals checked against the raw file.</p>
+    </div>
+  </div>
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#f0612a;margin-top:8px">WHAT I FOUND</span>
+  <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(42px,5.8vw,80px);line-height:1.02;letter-spacing:-0.01em;max-width:19ch;text-wrap:balance">55% of orders land in two daily peaks.</h1>
+  <p style="margin:0;font-size:19px;color:#4b525d;max-width:60ch">37 DAX measures, hand-written z-score anomaly detection and a Pearson correlation, built on 48,620 order lines from one year of pizza sales.</p>
+</section>
+
+<section aria-label="Method and answer" style="max-width:1200px;margin:0 auto;padding:0 32px 48px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;background:#ffffff;border:1px solid #d9dcd6;border-radius:6px">
+    <div style="padding:22px 24px;display:flex;flex-direction:column;gap:6px;border-right:1px solid #d9dcd6">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#2741e8">METHOD</span>
+      <p style="margin:0">Power Query cleaning of one raw CSV, a star schema and 37 DAX measures, including z-score anomaly detection and a Pearson correlation. A separate Python script recomputes the headline totals from the raw CSV in 38 checks.</p>
+    </div>
+    <div style="padding:22px 24px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f0612a">ANSWER</span>
+      <p style="margin:0">55% of orders arrive in two daily peaks, 12:00 to 13:59 and 17:00 to 19:59. Fridays average 40% more orders than Sundays. 16 days fall outside 2 standard deviations, but only the top three, all between mid-October and late November, clearly stand out.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="story-title" style="max-width:1200px;margin:0 auto;padding:24px 32px 56px">
+  <h2 id="story-title" style="margin:0 0 22px;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">The story, step by step</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+
+    <!-- Dashboard panel (sticky) -->
+    <div class="sticky-panel" style="flex:999 1 560px;min-width:0;background:#ffffff;border:1px solid #d9dcd6;border-radius:6px;padding:20px 20px 12px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">
+        <span>Power BI dashboard &middot; Crustline Pizza</span>
+        <span>Step <span id="step-num">3</span> of 6</span>
+      </div>
+
+      <!-- Panel s1 -->
+      <div id="panel-s1" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/01_overview.png"
+             alt="Sales overview dashboard for 2015 showing $817,860 total revenue across 21,350 orders"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s2 -->
+      <div id="panel-s2" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/02_trends_anomalies.png"
+             alt="Trends and anomaly detection dashboard highlighting 16 anomaly days with z-score spikes"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s3 (default visible) -->
+      <div id="panel-s3" style="display:block">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/03_day_and_hour.png"
+             alt="Day and hour demand heatmap showing orders peaking at lunch and early dinner"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s4 -->
+      <div id="panel-s4" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/04_products.png"
+             alt="Product performance dashboard showing Classic category and Large size breakdown"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s5 -->
+      <div id="panel-s5" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/05_ingredients.png"
+             alt="Ingredient usage dashboard showing frequency across the 65 distinct ingredients"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Panel s6 -->
+      <div id="panel-s6" style="display:none">
+        <img src="https://raw.githubusercontent.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi/main/docs/screenshots/06_orders.png"
+             alt="Order composition dashboard showing 61.6% of orders contain more than one distinct pizza"
+             style="display:block;width:100%;height:auto;border-radius:4px">
+      </div>
+
+      <!-- Progress bar -->
+      <div style="height:4px;background:#e3e5e0;border-radius:2px;overflow:hidden">
+        <div id="progress-bar" style="height:4px;background:#f0612a;width:50%;transition:width 0.25s"></div>
+      </div>
+    </div>
+
+    <!-- Step buttons -->
+    <div role="group" aria-label="Story steps" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:14px">
+
+      <button id="step-btn-1" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 1</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">A flat, predictable year</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">$817,860 revenue across the full year, with monthly totals barely moving, between $64.0K in October and $72.6K in July. The business runs at a steady pace with almost no seasonal swing.</span>
+      </button>
+
+      <button id="step-btn-2" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 2</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">16 anomaly days stand out</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Z-score detection, written in DAX, flags 11 spike days and 5 drop days. The three biggest spikes, 27 Nov ($4,422), 26 Nov ($4,406) and 15 Oct ($4,320), sit above 5 standard deviations and came from more orders, not bigger baskets. Three of the five drops fall in the last week of December.</span>
+      </button>
+
+      <button id="step-btn-3" type="button" aria-pressed="true" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #15191f;background:#ffffff;box-shadow:0 6px 18px rgba(21,25,31,0.08)">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f0612a">STEP 3</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">55% of orders, two daily peaks</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">The 12:00 and 13:00 hours (2,520 and 2,455 orders) hold 23.3% of orders, and 17:00 to 19:59 holds another 31.6%: 55% in five hours. Friday averages 70.8 orders per trading day against 50.5 on Sunday, 40% busier.</span>
+      </button>
+
+      <button id="step-btn-4" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 4</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">Large size carries the revenue</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Classic is the most-ordered category (30.0% of pizzas) but, at the lowest average price, earns 26.9% of revenue. Large size is 38.2% of units but 45.9% of revenue. Across the four categories, price and volume correlate at -0.95, but Classic alone drives it (-0.47 without it), so it is a hint, not proof.</span>
+      </button>
+
+      <button id="step-btn-5" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 5</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">65 ingredients, one supply view</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Ingredient frequency across 49,574 pizzas and 91 distinct combinations, laid out for procurement planning. Garlic and tomatoes lead. Some slow ingredients exist for one slow pizza: five appear only in Brie Carre, which sold 490.</span>
+      </button>
+
+      <button id="step-btn-6" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 6</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">Most orders hold several pizzas</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">61.6% of orders include more than one distinct pizza and size, and order value rises by about $16 for each extra pizza. The 38.4% of single-pizza orders are where to test bundles.</span>
+      </button>
+
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">Click a step to switch dashboard views.</span>
+    </div>
+
+  </div>
+</section>
+
+<section aria-labelledby="results-title" style="max-width:1200px;margin:0 auto;padding:40px 32px;display:flex;flex-direction:column;gap:22px">
+  <h2 id="results-title" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">The numbers</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:2px solid #15191f">
+    <div style="padding:20px 20px 22px 0;border-bottom:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1;color:#f0612a">55%</span>
+      <span style="font-size:15px;color:#4b525d">of annual orders in the 12:00 to 13:59 and 17:00 to 19:59 windows</span>
+    </div>
+    <div style="padding:20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1">16</span>
+      <span style="font-size:15px;color:#4b525d">anomaly days (11 spikes, 5 drops) flagged by z-score DAX logic</span>
+    </div>
+    <div style="padding:20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1">37 DAX</span>
+      <span style="font-size:15px;color:#4b525d">measures including hand-written z-score anomaly detection and Pearson correlation</span>
+    </div>
+    <div style="padding:20px 0 22px 20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1;color:#2741e8">38</span>
+      <span style="font-size:15px;color:#4b525d">automated Python reconciliation checks run against DAX totals</span>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="learn-title" style="max-width:1200px;margin:0 auto;padding:40px 32px 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:40px">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <h2 id="learn-title" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">What I took from it</h2>
+    <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:17px;max-width:56ch">
+      <li>Knowing when demand hits is more actionable than knowing how much. The two daily peaks are a staffing and prep schedule, not just a chart.</li>
+      <li>Anomaly detection written in DAX is composable: once the z-score measure exists, every future report can flag outliers with a single reference.</li>
+      <li>A -0.95 price-volume correlation looks decisive but rests on four categories. Present the number and the caveat together; one without the other is misleading.</li>
+    </ol>
+  </div>
+  <div style="display:flex;flex-direction:column;border-top:1px solid #15191f">
+    <a href="https://github.com/MINHPHUCLELUKE/crustline-pizza-sales-powerbi" style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #d9dcd6;color:#15191f;text-decoration:none;min-height:44px">
+      <span style="font-weight:500">Code and workbook on GitHub</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#2741e8">open &#8594;</span>
+    </a>
+  </div>
+</section>
+
+<footer style="background:#15191f;color:#e9ebee">
+  <div style="max-width:1200px;margin:0 auto;padding:48px 32px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9aa2ae">NEXT CASE STUDY</span>
+      <a href="co2.html" style="font-family:'Instrument Serif',Georgia,serif;font-size:40px;color:#ffffff;text-decoration:none;line-height:1.1">CO&#8322; forecasting, checked 17 months later &#8594;</a>
+    </div>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:13px">minhphucle.luke@gmail.com</span>
+  </div>
+</footer>
+
+<script>
+(function() {
+  var total = 6;
+  var cur = 3;
+
+  function update(n) {
+    cur = n;
+    document.getElementById('step-num').textContent = n;
+    document.getElementById('progress-bar').style.width = Math.round((n / total) * 100) + '%';
+
+    for (var i = 1; i <= total; i++) {
+      var panel = document.getElementById('panel-s' + i);
+      panel.style.display = i === n ? 'block' : 'none';
+    }
+
+    for (var j = 1; j <= total; j++) {
+      var btn = document.getElementById('step-btn-' + j);
+      var on = j === n;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.style.border = '1px solid ' + (on ? '#15191f' : '#d9dcd6');
+      btn.style.background = on ? '#ffffff' : 'rgba(255,255,255,0.55)';
+      btn.style.boxShadow = on ? '0 6px 18px rgba(21,25,31,0.08)' : 'none';
+      btn.querySelector('.step-num-label').style.color = on ? '#f0612a' : '#5d6470';
+    }
+  }
+
+  for (var k = 1; k <= total; k++) {
+    (function(n) {
+      document.getElementById('step-btn-' + n).addEventListener('click', function() { update(n); });
+    })(k);
+  }
+})();
+</script>
+
+</body>
+</html>

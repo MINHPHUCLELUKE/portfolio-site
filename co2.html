@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case study: CO&#x2082; forecast | Minh Phuc Le</title>
+<meta name="description" content="A SARIMA forecast I built in April 2025, checked 17 months later against real NOAA data. Every reading landed inside the 95% band.">
+<meta property="og:title" content="Case study: CO&#x2082; forecast | Minh Phuc Le">
+<meta property="og:description" content="A SARIMA forecast I built in April 2025, checked 17 months later against real NOAA data. Every reading landed inside the 95% band.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://raw.githubusercontent.com/MINHPHUCLELUKE/time-series-forecasting-r/main/co2/follow-up/figures/holdout-plot-1.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#15191f;background-color:#f3f4f1;background-image:linear-gradient(rgba(21,25,31,0.045) 1px,transparent 1px),linear-gradient(90deg,rgba(21,25,31,0.045) 1px,transparent 1px);background-size:24px 24px;min-height:100vh;line-height:1.6}
+a{color:#2741e8}a:hover{color:#1a2fb8}
+@media(min-width:900px){.sticky-panel{position:sticky;top:88px}}
+</style>
+</head>
+<body>
+
+<header style="border-bottom:1px solid #d9dcd6;background:rgba(243,244,241,0.92);position:sticky;top:0;z-index:10">
+  <nav aria-label="Main" style="max-width:1200px;margin:0 auto;padding:18px 32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px">
+    <a href="index.html" style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:#15191f;text-decoration:none;letter-spacing:0.02em">minh phuc le<span style="color:#f0612a">.</span></a>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px">
+      <a href="work.html" style="color:#15191f;text-decoration:none">Work</a>
+      <a href="index.html#about" style="color:#15191f;text-decoration:none">About</a>
+      <a href="index.html#contact" style="color:#15191f;text-decoration:none">Contact</a>
+      <a href="https://raw.githubusercontent.com/MINHPHUCLELUKE/MINHPHUCLELUKE/main/assets/Minh-Phuc-Le-CV.pdf" style="color:#2741e8;text-decoration:none;font-weight:500">CV (PDF)</a>
+    </div>
+  </nav>
+</header>
+
+<section style="max-width:1200px;margin:0 auto;padding:64px 32px 32px;display:flex;flex-direction:column;gap:18px">
+  <a href="work.html" style="font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none">&#8592; All work</a>
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5d6470">Case study 04 &middot; R &middot; SARIMA &middot; NOAA Mauna Loa monthly CO&#x2082;</span>
+  <div style="background:#ffffff;border:1px solid #d9dcd6;border-left:4px solid #2741e8;border-radius:6px;padding:22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 40px;margin:6px 0 10px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#2741e8">BUSINESS QUESTION</span>
+      <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:27px;line-height:1.2;color:#15191f">Would a forecast I built in April 2025 have been safe to plan on, once real readings came in?</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#2741e8">OBJECTIVE</span>
+      <p style="margin:0;font-size:17px;line-height:1.55;color:#2b313a">Fit a seasonal model to ten years of Mauna Loa CO&#8322; readings, then score its forecast against 17 months of new NOAA data and simpler benchmarks, and report where it fell short.</p>
+    </div>
+  </div>
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.04em;color:#f0612a;margin-top:8px">WHAT I FOUND</span>
+  <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(42px,5.8vw,80px);line-height:1.02;letter-spacing:-0.01em;max-width:17ch;text-wrap:balance">All 17 real readings landed inside the band. The forecast still ran high.</h1>
+  <p style="margin:0;font-size:19px;color:#4b525d;max-width:60ch">A forecast I built in April 2025, checked against 17 months of NOAA readings that arrived afterwards.</p>
+</section>
+
+<section aria-label="Method and answer" style="max-width:1200px;margin:0 auto;padding:0 32px 48px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;background:#ffffff;border:1px solid #d9dcd6;border-radius:6px">
+    <div style="padding:22px 24px;display:flex;flex-direction:column;gap:6px;border-right:1px solid #d9dcd6">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#2741e8">METHOD</span>
+      <p style="margin:0">Refit the original model, extended its forecast to 17 months, and compared it with ETS and seasonal naive benchmarks.</p>
+    </div>
+    <div style="padding:22px 24px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f0612a">ANSWER</span>
+      <p style="margin:0">Every reading landed inside the 95% band, but the forecast ran high and simpler models tracked reality more closely.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="story-title" style="max-width:1200px;margin:0 auto;padding:24px 32px 56px">
+  <h2 id="story-title" style="margin:0 0 22px;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">The story, step by step</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+
+    <!-- Chart panel (sticky) -->
+    <div class="sticky-panel" style="flex:999 1 560px;min-width:0;background:#ffffff;border:1px solid #d9dcd6;border-radius:6px;padding:20px 20px 12px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">
+        <span>Monthly mean CO&#x2082;, ppm</span>
+        <span>Step <span id="step-num">4</span> of 4</span>
+      </div>
+
+      <!-- Panel s1: The raw series -->
+      <div id="panel-s1" style="display:none">
+        <svg viewBox="0 0 640 390" role="img" aria-label="Monthly CO2 at Mauna Loa from April 2015 to April 2025, rising from about 398 to 430 ppm with a yearly sawtooth" style="display:block;width:100%;height:auto">
+          <g stroke="#e3e5e0" stroke-width="1">
+          <line x1="56" y1="310.0" x2="620" y2="310.0"/>
+          <line x1="56" y1="230.0" x2="620" y2="230.0"/>
+          <line x1="56" y1="150.0" x2="620" y2="150.0"/>
+          <line x1="56" y1="70.0" x2="620" y2="70.0"/>
+          </g>
+          <g font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470">
+          <text x="8" y="314.0">400</text>
+          <text x="8" y="234.0">410</text>
+          <text x="8" y="154.0">420</text>
+          <text x="8" y="74.0">430</text>
+          <text x="93.1" y="374" text-anchor="middle">2016</text>
+          <text x="191.9" y="374" text-anchor="middle">2018</text>
+          <text x="290.7" y="374" text-anchor="middle">2020</text>
+          <text x="389.5" y="374" text-anchor="middle">2022</text>
+          <text x="488.3" y="374" text-anchor="middle">2024</text>
+          <text x="587.1" y="374" text-anchor="middle">2026</text>
+          <text x="8" y="18">ppm</text></g>
+          <path d="M56.0 283.2 L60.1 276.8 L64.2 286.2 L68.4 298.3 L72.5 317.1 L76.6 327.4 L80.7 322.1 L84.8 307.8 L88.9 293.5 L93.1 288.2 L97.2 276.0 L101.3 269.5 L105.4 249.2 L109.5 246.8 L113.6 254.1 L117.8 273.3 L121.9 290.4 L126.0 300.2 L130.1 295.7 L134.2 280.2 L138.3 272.9 L142.5 259.1 L146.6 256.8 L150.7 249.8 L154.8 236.2 L158.9 230.9 L163.0 237.4 L167.2 251.4 L171.3 267.4 L175.4 281.4 L179.5 279.4 L183.6 267.5 L187.7 254.0 L191.9 244.8 L196.0 241.8 L200.1 233.3 L204.2 226.4 L208.3 218.5 L212.4 222.1 L216.6 238.8 L220.7 252.7 L224.8 264.3 L228.9 260.5 L233.0 244.3 L237.1 235.8 L241.3 221.8 L245.4 214.3 L249.5 212.6 L253.6 201.7 L257.7 191.1 L261.8 196.8 L266.0 214.3 L270.1 228.6 L274.2 239.9 L278.3 240.1 L282.4 226.2 L286.5 214.2 L290.7 201.3 L294.8 195.4 L298.9 192.2 L303.0 178.6 L307.1 171.8 L311.2 177.4 L315.4 193.4 L319.5 208.0 L323.6 218.0 L327.7 218.1 L331.8 205.2 L335.9 196.2 L340.1 186.1 L344.2 176.2 L348.3 169.1 L352.4 157.9 L356.5 157.3 L360.6 158.6 L364.8 174.8 L368.9 194.6 L373.0 203.9 L377.1 198.8 L381.2 190.2 L385.3 176.6 L389.5 165.0 L393.6 156.1 L397.7 159.9 L401.8 148.5 L405.9 142.2 L410.0 142.5 L414.2 159.2 L418.3 172.8 L422.4 182.7 L426.5 184.1 L430.6 170.2 L434.7 158.1 L438.9 154.2 L443.0 147.5 L447.1 142.1 L451.2 123.5 L455.3 118.0 L459.4 120.6 L463.6 135.4 L467.7 152.6 L471.8 162.0 L475.9 159.4 L480.0 146.3 L484.1 135.1 L488.3 127.6 L492.4 113.6 L496.5 107.0 L500.6 97.9 L504.7 94.8 L508.8 94.7 L513.0 105.6 L517.1 126.1 L521.2 133.8 L525.3 131.0 L529.4 119.2 L533.5 106.8 L537.7 96.8 L541.8 93.3 L545.9 84.8 L550.0 72.9" stroke="#15191f" stroke-width="1.6" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- Panel s2: The model -->
+      <div id="panel-s2" style="display:none">
+        <svg viewBox="0 0 640 390" role="img" aria-label="The same series with NOAA's seasonally adjusted trend drawn over it, rising almost in a straight line" style="display:block;width:100%;height:auto">
+          <g stroke="#e3e5e0" stroke-width="1">
+          <line x1="56" y1="310.0" x2="620" y2="310.0"/>
+          <line x1="56" y1="230.0" x2="620" y2="230.0"/>
+          <line x1="56" y1="150.0" x2="620" y2="150.0"/>
+          <line x1="56" y1="70.0" x2="620" y2="70.0"/>
+          </g>
+          <g font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470">
+          <text x="8" y="314.0">400</text>
+          <text x="8" y="234.0">410</text>
+          <text x="8" y="154.0">420</text>
+          <text x="8" y="74.0">430</text>
+          <text x="93.1" y="374" text-anchor="middle">2016</text>
+          <text x="191.9" y="374" text-anchor="middle">2018</text>
+          <text x="290.7" y="374" text-anchor="middle">2020</text>
+          <text x="389.5" y="374" text-anchor="middle">2022</text>
+          <text x="488.3" y="374" text-anchor="middle">2024</text>
+          <text x="587.1" y="374" text-anchor="middle">2026</text>
+          <text x="8" y="18">ppm</text></g>
+          <path d="M56.0 283.2 L60.1 276.8 L64.2 286.2 L68.4 298.3 L72.5 317.1 L76.6 327.4 L80.7 322.1 L84.8 307.8 L88.9 293.5 L93.1 288.2 L97.2 276.0 L101.3 269.5 L105.4 249.2 L109.5 246.8 L113.6 254.1 L117.8 273.3 L121.9 290.4 L126.0 300.2 L130.1 295.7 L134.2 280.2 L138.3 272.9 L142.5 259.1 L146.6 256.8 L150.7 249.8 L154.8 236.2 L158.9 230.9 L163.0 237.4 L167.2 251.4 L171.3 267.4 L175.4 281.4 L179.5 279.4 L183.6 267.5 L187.7 254.0 L191.9 244.8 L196.0 241.8 L200.1 233.3 L204.2 226.4 L208.3 218.5 L212.4 222.1 L216.6 238.8 L220.7 252.7 L224.8 264.3 L228.9 260.5 L233.0 244.3 L237.1 235.8 L241.3 221.8 L245.4 214.3 L249.5 212.6 L253.6 201.7 L257.7 191.1 L261.8 196.8 L266.0 214.3 L270.1 228.6 L274.2 239.9 L278.3 240.1 L282.4 226.2 L286.5 214.2 L290.7 201.3 L294.8 195.4 L298.9 192.2 L303.0 178.6 L307.1 171.8 L311.2 177.4 L315.4 193.4 L319.5 208.0 L323.6 218.0 L327.7 218.1 L331.8 205.2 L335.9 196.2 L340.1 186.1 L344.2 176.2 L348.3 169.1 L352.4 157.9 L356.5 157.3 L360.6 158.6 L364.8 174.8 L368.9 194.6 L373.0 203.9 L377.1 198.8 L381.2 190.2 L385.3 176.6 L389.5 165.0 L393.6 156.1 L397.7 159.9 L401.8 148.5 L405.9 142.2 L410.0 142.5 L414.2 159.2 L418.3 172.8 L422.4 182.7 L426.5 184.1 L430.6 170.2 L434.7 158.1 L438.9 154.2 L443.0 147.5 L447.1 142.1 L451.2 123.5 L455.3 118.0 L459.4 120.6 L463.6 135.4 L467.7 152.6 L471.8 162.0 L475.9 159.4 L480.0 146.3 L484.1 135.1 L488.3 127.6 L492.4 113.6 L496.5 107.0 L500.6 97.9 L504.7 94.8 L508.8 94.7 L513.0 105.6 L517.1 126.1 L521.2 133.8 L525.3 131.0 L529.4 119.2 L533.5 106.8 L537.7 96.8 L541.8 93.3 L545.9 84.8 L550.0 72.9" stroke="#15191f" stroke-width="1.4" fill="none" stroke-opacity="0.35"/>
+          <path d="M56.0 306.3 L60.1 304.4 L64.2 304.8 L68.4 301.1 L72.5 301.7 L76.6 298.6 L80.7 294.9 L84.8 292.1 L88.9 288.2 L93.1 290.4 L97.2 282.8 L101.3 281.7 L105.4 271.8 L109.5 274.7 L113.6 273.3 L117.8 276.1 L121.9 274.7 L126.0 271.2 L130.1 268.2 L134.2 264.1 L138.3 267.4 L142.5 261.7 L146.6 263.6 L150.7 261.6 L154.8 259.0 L158.9 259.0 L163.0 256.6 L167.2 253.9 L171.3 251.5 L175.4 252.6 L179.5 252.2 L183.6 251.1 L187.7 248.3 L191.9 247.4 L196.0 249.1 L200.1 245.5 L204.2 248.8 L208.3 246.2 L212.4 241.2 L216.6 241.2 L220.7 236.6 L224.8 235.6 L228.9 233.5 L233.0 228.1 L237.1 230.1 L241.3 224.5 L245.4 222.2 L249.5 224.3 L253.6 222.6 L257.7 218.2 L261.8 216.1 L266.0 216.9 L270.1 213.2 L274.2 211.9 L278.3 213.3 L282.4 210.0 L286.5 208.3 L290.7 204.2 L294.8 202.8 L298.9 203.2 L303.0 198.6 L307.1 198.2 L311.2 196.8 L315.4 196.5 L319.5 193.2 L323.6 190.8 L327.7 191.7 L331.8 189.1 L335.9 190.7 L340.1 188.2 L344.2 183.6 L348.3 180.6 L352.4 177.3 L356.5 183.0 L360.6 178.2 L364.8 178.2 L368.9 179.8 L373.0 177.0 L377.1 172.9 L381.2 174.6 L385.3 171.0 L389.5 167.4 L393.6 163.5 L397.7 171.8 L401.8 168.7 L405.9 168.2 L410.0 161.8 L414.2 162.6 L418.3 157.9 L422.4 155.4 L426.5 157.8 L430.6 154.0 L434.7 152.3 L438.9 156.7 L443.0 155.0 L447.1 153.8 L451.2 143.8 L455.3 143.8 L459.4 139.9 L463.6 138.8 L467.7 137.6 L471.8 134.6 L475.9 133.0 L480.0 130.1 L484.1 129.4 L488.3 130.0 L492.4 121.0 L496.5 118.7 L500.6 118.2 L504.7 120.6 L508.8 114.0 L513.0 109.0 L517.1 111.2 L521.2 106.4 L525.3 104.6 L529.4 103.0 L533.5 101.0 L537.7 99.3 L541.8 100.7 L545.9 96.6 L550.0 93.1" stroke="#2741e8" stroke-width="2.4" fill="none"/>
+          <text x="303.0" y="184.6" font-family="IBM Plex Mono, monospace" font-size="11" fill="#2741e8">seasonally adjusted trend, about +2.5 ppm a year</text>
+          <line x1="550.0" y1="30" x2="550.0" y2="350" stroke="#9aa2ae" stroke-dasharray="3 4"/><text x="544.0" y="342" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470" text-anchor="end">data ends Apr 2025</text>
+        </svg>
+      </div>
+
+      <!-- Panel s3: The forecast -->
+      <div id="panel-s3" style="display:none">
+        <svg viewBox="0 0 640 390" role="img" aria-label="Close-up from January 2024: the 10-month forecast for May 2025 to February 2026 with its 95 percent band" style="display:block;width:100%;height:auto">
+          <g stroke="#e3e5e0" stroke-width="1">
+          <line x1="56" y1="318.0" x2="620" y2="318.0"/>
+          <line x1="56" y1="238.0" x2="620" y2="238.0"/>
+          <line x1="56" y1="158.0" x2="620" y2="158.0"/>
+          <line x1="56" y1="78.0" x2="620" y2="78.0"/>
+          </g>
+          <g font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470">
+          <text x="8" y="322.0">420</text>
+          <text x="8" y="242.0">425</text>
+          <text x="8" y="162.0">430</text>
+          <text x="8" y="82.0">435</text>
+          <text x="56.0" y="374" text-anchor="middle">Jan 2024</text>
+          <text x="267.5" y="374" text-anchor="middle">Jan 2025</text>
+          <text x="479.0" y="374" text-anchor="middle">Jan 2026</text>
+          <text x="8" y="18">ppm</text></g>
+          <line x1="320.4" y1="30" x2="320.4" y2="350" stroke="#9aa2ae" stroke-dasharray="3 4"/><text x="314.4" y="342" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470" text-anchor="end">forecast made Apr 2025</text>
+          <path d="M338.0 138.8 L355.6 140.4 L373.2 167.6 L390.9 201.2 L408.5 217.2 L426.1 212.4 L443.8 185.2 L461.4 158.0 L479.0 137.2 L496.6 119.6 L496.6 185.2 L479.0 196.4 L461.4 212.4 L443.8 233.2 L426.1 257.2 L408.5 258.8 L390.9 238.0 L373.2 202.8 L355.6 172.4 L338.0 166.0 Z" fill="#2741e8" fill-opacity="0.16"/>
+          <path d="M56.0 273.2 L73.6 245.2 L91.2 231.9 L108.9 213.8 L126.5 207.6 L144.1 207.4 L161.8 229.2 L179.4 270.2 L197.0 285.5 L214.6 279.9 L232.2 256.4 L249.9 231.6 L267.5 211.6 L285.1 204.6 L302.8 187.6 L320.4 163.8" stroke="#15191f" stroke-width="1.8" fill="none"/>
+          <path d="M320.4 163.8 L338.0 152.1 L355.6 156.2 L373.2 185.2 L390.9 219.6 L408.5 238.6 L426.1 234.3 L443.8 209.2 L461.4 185.8 L479.0 167.4 L496.6 152.2" stroke="#2741e8" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+          <text x="328.4" y="68.4" font-family="IBM Plex Mono, monospace" font-size="11" fill="#2741e8">forecast and 95% band</text>
+        </svg>
+      </div>
+
+      <!-- Panel s4: What actually happened (default visible) -->
+      <div id="panel-s4" style="display:block">
+        <svg viewBox="0 0 640 390" role="img" aria-label="Forecast extended to September 2026 with the 17 NOAA readings drawn as orange dots, all inside the band and below the forecast line after the first month" style="display:block;width:100%;height:auto">
+          <g stroke="#e3e5e0" stroke-width="1">
+          <line x1="56" y1="318.0" x2="620" y2="318.0"/>
+          <line x1="56" y1="238.0" x2="620" y2="238.0"/>
+          <line x1="56" y1="158.0" x2="620" y2="158.0"/>
+          <line x1="56" y1="78.0" x2="620" y2="78.0"/>
+          </g>
+          <g font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470">
+          <text x="8" y="322.0">420</text>
+          <text x="8" y="242.0">425</text>
+          <text x="8" y="162.0">430</text>
+          <text x="8" y="82.0">435</text>
+          <text x="56.0" y="374" text-anchor="middle">Jan 2024</text>
+          <text x="267.5" y="374" text-anchor="middle">Jan 2025</text>
+          <text x="479.0" y="374" text-anchor="middle">Jan 2026</text>
+          <text x="8" y="18">ppm</text></g>
+          <line x1="320.4" y1="30" x2="320.4" y2="350" stroke="#9aa2ae" stroke-dasharray="3 4"/><text x="314.4" y="342" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5d6470" text-anchor="end">forecast made Apr 2025</text>
+          <path d="M338.0 138.8 L355.6 140.4 L373.2 167.6 L390.9 201.2 L408.5 217.2 L426.1 212.4 L443.8 185.2 L461.4 158.0 L479.0 137.2 L496.6 119.6 L514.2 105.2 L531.9 78.0 L549.5 63.6 L567.1 63.6 L584.8 89.2 L602.4 119.6 L620.0 134.0 L620.0 254.0 L602.4 231.6 L584.8 191.6 L567.1 158.0 L549.5 150.0 L531.9 154.8 L514.2 177.2 L496.6 185.2 L479.0 196.4 L461.4 212.4 L443.8 233.2 L426.1 257.2 L408.5 258.8 L390.9 238.0 L373.2 202.8 L355.6 172.4 L338.0 166.0 Z" fill="#2741e8" fill-opacity="0.16"/>
+          <path d="M56.0 273.2 L73.6 245.2 L91.2 231.9 L108.9 213.8 L126.5 207.6 L144.1 207.4 L161.8 229.2 L179.4 270.2 L197.0 285.5 L214.6 279.9 L232.2 256.4 L249.9 231.6 L267.5 211.6 L285.1 204.6 L302.8 187.6 L320.4 163.8" stroke="#15191f" stroke-width="1.8" fill="none"/>
+          <path d="M320.4 163.8 L338.0 152.1 L355.6 156.2 L373.2 185.2 L390.9 219.6 L408.5 238.6 L426.1 234.3 L443.8 209.2 L461.4 185.8 L479.0 167.4 L496.6 152.2 L514.2 141.4 L531.9 116.6 L549.5 106.3 L567.1 111.1 L584.8 140.4 L602.4 175.0 L620.0 194.2" stroke="#2741e8" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+          <g fill="#f0612a"><circle cx="338.0" cy="149.8" r="3.8"/><circle cx="355.6" cy="164.2" r="3.8"/><circle cx="373.2" cy="192.1" r="3.8"/><circle cx="390.9" cy="230.3" r="3.8"/><circle cx="408.5" cy="248.1" r="3.8"/><circle cx="426.1" cy="240.1" r="3.8"/><circle cx="443.8" cy="214.6" r="3.8"/><circle cx="461.4" cy="198.2" r="3.8"/><circle cx="479.0" cy="180.1" r="3.8"/><circle cx="496.6" cy="168.4" r="3.8"/><circle cx="514.2" cy="155.6" r="3.8"/><circle cx="531.9" cy="140.1" r="3.8"/><circle cx="549.5" cy="120.6" r="3.8"/><circle cx="567.1" cy="135.1" r="3.8"/><circle cx="584.8" cy="171.9" r="3.8"/><circle cx="602.4" cy="197.2" r="3.8"/><circle cx="620.0" cy="220.9" r="3.8"/></g>
+          <text x="328.4" y="46.0" font-family="IBM Plex Mono, monospace" font-size="11" fill="#b8431a">dots: 17 NOAA readings, all inside the band</text>
+          <text x="328.4" y="68.4" font-family="IBM Plex Mono, monospace" font-size="11" fill="#2741e8">dashed: forecast, up to 1.97 ppm high</text>
+        </svg>
+      </div>
+
+      <!-- Progress bar -->
+      <div style="height:4px;background:#e3e5e0;border-radius:2px;overflow:hidden">
+        <div id="progress-bar" style="height:4px;background:#f0612a;width:100%;transition:width 0.25s"></div>
+      </div>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5d6470">NOAA monthly means. Forecast and 95% band from the follow-up report; panels 3 and 4 zoom in on 2024 to 2026.</span>
+    </div>
+
+    <!-- Step buttons -->
+    <div role="group" aria-label="Story steps" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:14px">
+
+      <button id="step-btn-1" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 1</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">The raw series</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Ten years of monthly readings from NOAA&#8217;s Mauna Loa observatory, from about 398 to 430 ppm, rising every year with a seasonal sawtooth.</span>
+      </button>
+
+      <button id="step-btn-2" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 2</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">The model</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">I chose SARIMA(1,2,2)(0,1,1)[12] by AIC and residual checks (BIC narrowly preferred a simpler one). Its two regular differences let the trend keep speeding up, while the real trend rises almost in a straight line.</span>
+      </button>
+
+      <button id="step-btn-3" type="button" aria-pressed="false" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #d9dcd6;background:rgba(255,255,255,0.55);box-shadow:none">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">STEP 3</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">The forecast</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">Ten months ahead, May 2025 to February 2026. The forecast for the first month was 430.4 ppm; NOAA measured 430.5.</span>
+      </button>
+
+      <button id="step-btn-4" type="button" aria-pressed="true" style="text-align:left;cursor:pointer;font-family:inherit;color:#15191f;padding:18px 20px;border-radius:6px;min-height:44px;border:1px solid #15191f;background:#ffffff;box-shadow:0 6px 18px rgba(21,25,31,0.08)">
+        <span class="step-num-label" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f0612a">STEP 4</span>
+        <span style="display:block;font-size:19px;font-weight:600;margin:4px 0 6px">What actually happened</span>
+        <span style="display:block;font-size:15px;color:#4b525d;line-height:1.55">I refit the same model and extended it to 17 months. Every reading landed inside the band, but after the first month the forecast ran high every month, by up to 1.97 ppm.</span>
+      </button>
+
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">Click a step to switch chart views.</span>
+    </div>
+
+  </div>
+</section>
+
+<section aria-labelledby="results-title" style="max-width:1200px;margin:0 auto;padding:40px 32px;display:flex;flex-direction:column;gap:22px">
+  <h2 id="results-title" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">The numbers</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:2px solid #15191f">
+    <div style="padding:20px 20px 22px 0;border-bottom:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1;color:#f0612a">17 / 17</span>
+      <span style="font-size:15px;color:#4b525d">NOAA readings, May 2025 to September 2026, inside the 95% band</span>
+    </div>
+    <div style="padding:20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1">0.1 ppm</span>
+      <span style="font-size:15px;color:#4b525d">first-month miss: 430.37 forecast against 430.51 measured</span>
+    </div>
+    <div style="padding:20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1">1.97 ppm</span>
+      <span style="font-size:15px;color:#4b525d">largest gap over the extended 17 months, with the forecast running high</span>
+    </div>
+    <div style="padding:20px 0 22px 20px;border-bottom:1px solid #d9dcd6;border-left:1px solid #d9dcd6;display:flex;flex-direction:column;gap:6px">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:56px;line-height:1;color:#2741e8">&#8722;23%</span>
+      <span style="font-size:15px;color:#4b525d">lower RMSE on the 17 new months from the best single-difference model (0.80 against 1.04 ppm)</span>
+    </div>
+  </div>
+
+  <div style="background:#ffffff;border:1px solid #d9dcd6;border-radius:6px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;margin-top:10px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px">
+      <h3 style="margin:0;font-size:18px;font-weight:600">Holdout test: May 2023 to April 2025</h3>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5d6470">RMSE in ppm, lower is better</span>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 44px;gap:10px 16px;align-items:center;font-size:15px">
+      <span>ETS (automatic)</span>
+      <div style="height:14px;background:#2741e8;border-radius:2px;width:55.6%"></div>
+      <span style="font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums">1.10</span>
+      <span>Seasonal naive with drift</span>
+      <div style="height:14px;background:#7d8dff;border-radius:2px;width:66.2%"></div>
+      <span style="font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums">1.31</span>
+      <span style="font-weight:600">Original SARIMA(1,2,2)(0,1,1)[12]</span>
+      <div style="height:14px;background:#f0612a;border-radius:2px;width:100%"></div>
+      <span style="font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums">1.98</span>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="learn-title" style="max-width:1200px;margin:0 auto;padding:40px 32px 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:40px">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <h2 id="learn-title" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px">What I took from it</h2>
+    <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:17px;max-width:56ch">
+      <li>A good in-sample fit says little about the shape a model extrapolates. Two regular differences let the trend keep accelerating.</li>
+      <li>Every forecast needs a plain benchmark beside it. Here the simple ones won.</li>
+      <li>Next: refit monthly and track the error as each new reading arrives.</li>
+    </ol>
+  </div>
+  <div style="display:flex;flex-direction:column;border-top:1px solid #15191f">
+    <a href="https://github.com/MINHPHUCLELUKE/time-series-forecasting-r/blob/main/co2/global-co2-time-series-analysis.pdf" style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #d9dcd6;color:#15191f;text-decoration:none;min-height:44px">
+      <span style="font-weight:500">Original report (PDF)</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#2741e8">open &#8594;</span>
+    </a>
+    <a href="https://minhphucleluke.github.io/time-series-forecasting-r/co2/follow-up/co2-forecasting-report.html" style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #d9dcd6;color:#15191f;text-decoration:none;min-height:44px">
+      <span style="font-weight:500">Follow-up report (HTML)</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#2741e8">open &#8594;</span>
+    </a>
+    <a href="https://github.com/MINHPHUCLELUKE/time-series-forecasting-r" style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #d9dcd6;color:#15191f;text-decoration:none;min-height:44px">
+      <span style="font-weight:500">Code and data on GitHub</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#2741e8">open &#8594;</span>
+    </a>
+  </div>
+</section>
+
+<footer style="background:#15191f;color:#e9ebee">
+  <div style="max-width:1200px;margin:0 auto;padding:48px 32px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9aa2ae">ALL WORK</span>
+      <a href="work.html" style="font-family:'Instrument Serif',Georgia,serif;font-size:40px;color:#ffffff;text-decoration:none;line-height:1.1">Back to all work &#8594;</a>
+    </div>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:13px">minhphucle.luke@gmail.com</span>
+  </div>
+</footer>
+
+<script>
+(function() {
+  var cur = 4;
+
+  function update(n) {
+    cur = n;
+    document.getElementById('step-num').textContent = n;
+    document.getElementById('progress-bar').style.width = (n * 25) + '%';
+
+    for (var i = 1; i <= 4; i++) {
+      var panel = document.getElementById('panel-s' + i);
+      panel.style.display = i === n ? 'block' : 'none';
+    }
+
+    for (var j = 1; j <= 4; j++) {
+      var btn = document.getElementById('step-btn-' + j);
+      var on = j === n;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.style.border = '1px solid ' + (on ? '#15191f' : '#d9dcd6');
+      btn.style.background = on ? '#ffffff' : 'rgba(255,255,255,0.55)';
+      btn.style.boxShadow = on ? '0 6px 18px rgba(21,25,31,0.08)' : 'none';
+      btn.querySelector('.step-num-label').style.color = on ? '#f0612a' : '#5d6470';
+    }
+  }
+
+  for (var k = 1; k <= 4; k++) {
+    (function(n) {
+      document.getElementById('step-btn-' + n).addEventListener('click', function() { update(n); });
+    })(k);
+  }
+})();
+</script>
+
+</body>
+</html>
